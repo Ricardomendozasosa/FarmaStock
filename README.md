@@ -98,6 +98,7 @@ Clase 01: comprensión del problema, alcance, lenguaje inicial del dominio y bac
 
 \* docs/03-decisions/README.md
 
+\* docs/04-model/model-conceptual-v0.1.md
 
 
 \## 9. Regla de trabajo
