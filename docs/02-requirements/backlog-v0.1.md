@@ -18,4 +18,4 @@ Como administrador, quiero gestionar la información de los proveedores para vin
 Como encargado de almacén, quiero registrar las compras y recepcionarlas asociando lotes y fechas de vencimiento para ingresar existencias al sistema[cite: 1].
 
 ### FS…
-[23:03, 13/8/2026] Ricardo Roca: # Decisiones técnicas y de producto  Esta carpeta almacenará decisiones relevantes del proyecto (ADR o notas equivalentes). Cada decisión importante deberá indicar: 1. contexto; 2. problema o decisión; 3. alternativas consideradas; 4. decisión tomada; 5. consecuencias conocidas.  En la Clase 01 todavía no se registra una decisión arquitectónica formal porque aún no se ha iniciado el diseño técnico detallado.
+# Decisiones técnicas y de producto  Esta carpeta almacenará decisiones relevantes del proyecto (ADR o notas equivalentes). Cada decisión importante deberá indicar: 1. contexto; 2. problema o decisión; 3. alternativas consideradas; 4. decisión tomada; 5. consecuencias conocidas.  En la Clase 01 todavía no se registra una decisión arquitectónica formal porque aún no se ha iniciado el diseño técnico detallado.
