@@ -1,20 +1,49 @@
-# Decisiones de integridad v0.1 — FarmaStock 360
+# Diccionario de datos v0.1 — [NOMBRE DEL PROYECTO]
 
-| RN/RF | Regla | Protección prevista | Justificación |
-|---|---|---|---|
-| RN-01 | Todo usuario debe tener asignado exactamente un rol vigente. | FK (`usuarios.id_rol` NOT NULL) | Sin rol no hay forma de resolver permisos de acceso; se decide FK obligatoria en vez de validarlo solo en backend, para que ningún insert directo a BD pueda saltarse la regla. |
-| RN-02 | El código de barras identifica un producto de forma única en toda la farmacia. | UQ (`productos.codigo_barras`) | Es la clave natural con la que opera el punto de venta (lector de código de barras); duplicarlo generaría ventas sobre el producto equivocado. |
-| RN-03 | El NIT/documento identifica a un proveedor de forma única. | UQ (`proveedores.nit_documento`) | Evita registrar al mismo proveedor dos veces con datos de contacto distintos, lo que rompería la trazabilidad de compras. |
-| RN-04 | Un lote puede existir sin provenir de una compra formal registrada. | FK opcional (`lotes.id_detalle_compra` NULL permitido) | Se requiere poder cargar stock inicial o ajustes manuales sin forzar una compra ficticia en el sistema. |
-| RN-05 | Cada línea vendida debe trazar el lote físico exacto despachado. | FK (`detalle_ventas.id_lote` NOT NULL) | Es un requisito sanitario/regulatorio típico de farmacia: ante un retiro de mercado o vencimiento, se debe poder identificar en qué ventas salió cada lote. |
-| RN-06 | El número de comprobante de venta debe ser único. | UQ (`ventas.nro_comprobante`) | Es el folio fiscal/contable de la venta; un duplicado invalidaría la conciliación contable. |
-| RN-07 | La cantidad recibida en una compra puede diferir de la esperada. | Backend / reporte de discrepancias | No se bloquea a nivel de FK/CHECK porque es una situación operativa válida (faltantes, sobrantes); se decide dejarlo como alerta gestionada por la aplicación, no como restricción dura de base de datos. |
-| RN-08 | El stock actual de un lote debe ser consistente con la suma de sus movimientos de inventario. | Backend / trigger recomendado | No existe un CHECK nativo que compare contra una tabla relacionada; se recomienda un trigger o procedimiento que recalcule `stock_actual` en cada `INSERT` sobre `movimientos_inventario`, en vez de confiar solo en el backend. |
-| RN-09 | Toda venta debe estar respaldada por un usuario cajero identificable. | FK (`ventas.id_usuario_cajero` NOT NULL) | Requisito de control interno: toda transacción de caja debe poder atribuirse a una persona responsable. |
-| RN-10 | La cantidad devuelta de una línea no debería superar la cantidad originalmente vendida en esa línea. | Backend / CHECK recomendado a futuro | El esquema actual no lo valida (no hay acceso directo a `cantidad_vendida` desde una restricción CHECK de la tabla de devoluciones); se decide resolverlo en la capa de aplicación por ahora, marcado como pendiente de reforzar con trigger. |
-| RN-11 | Toda acción relevante del sistema debe quedar asociada a un usuario. | FK (`logs_auditoria.id_usuario` NOT NULL) | Sin usuario asociado, el log pierde su valor de auditoría; se decide no permitir logs anónimos ni borrar usuarios físicamente (usar `estado = FALSE`) para no romper esta trazabilidad histórica. |
-| RN-12 | El tipo de movimiento de inventario debe restringirse a valores conocidos (entrada, salida, ajuste, merma, etc.). | CHECK / catálogo recomendado a futuro | Actualmente es `VARCHAR(50)` libre; se decide dejarlo así en v0.1 por simplicidad de desarrollo, pero se marca como deuda técnica a resolver con un `CHECK` o tabla de catálogo antes de producción. |
-| RN-13 | No debería cargarse dos veces la misma factura de un mismo proveedor. | UQ compuesta recomendada (`id_proveedor`, `nro_factura_proveedor`) | Aún no implementada en el esquema; se prioriza documentarla aquí para decidir en conjunto con el equipo si se agrega antes del cierre del proyecto. |
-| RN-14 | El código de lote del fabricante es único solo dentro de un mismo producto, no globalmente. | UQ compuesta recomendada (`id_producto`, `codigo_lote_fabricante`) | Distintos fabricantes/productos pueden reutilizar la misma nomenclatura de lote; una UQ simple sobre el código generaría falsos conflictos. |
+## Cómo usar esta plantilla
+- Una sección por tabla, en el mismo orden que el DER lógico.
+- Una fila por columna física de la tabla (tal como quedó en el `CREATE TABLE`).
+- La columna **Regla de negocio asociada** solo se llena si aplica (referenciar RN-__ del documento de decisiones de integridad); si no aplica, se deja en blanco o "—".
+- No repetir aquí la justificación completa de PK/FK/UQ (eso ya vive en el DER lógico y en decisiones-integridad); aquí el foco es **qué significa el dato**, su **dominio de valores válidos** y **de dónde viene**.
 
-> Nota para el equipo: las filas marcadas como "recomendado a futuro" o "no implementada" son deuda técnica identificada al comparar el esquema físico contra las reglas de negocio esperadas. Se sugiere discutirlas en la próxima reunión de equipo y decidir si se resuelven con ALTER TABLE, con triggers, o se documentan como limitación conocida de la v0.1.
+### Plantilla por tabla
+
+## [nombre_tabla]
+Propósito de la tabla: <una frase, qué representa cada fila>
+
+| Columna | Tipo de dato | Dominio / valores válidos | Nulo permitido | Origen del dato | Regla de negocio asociada |
+|---|---|---|---|---|---|
+| <columna> | <tipo SQL> | <rango, catálogo cerrado, formato esperado> | Sí/No | <quién/qué la genera: usuario, sistema, cálculo> | <RN-__ o —> |
+
+---
+
+## Ejemplo desarrollado (con datos reales de FarmaStock 360)
+
+## usuarios
+Propósito de la tabla: cada fila representa a una persona que opera el sistema (autentica, compra, vende, autoriza devoluciones o genera auditoría).
+
+| Columna | Tipo de dato | Dominio / valores válidos | Nulo permitido | Origen del dato | Regla de negocio asociada |
+|---|---|---|---|---|---|
+| id_usuario | SERIAL | Entero autogenerado, positivo | No (PK) | Generado por el sistema al crear el usuario | — |
+| id_rol | INT | Debe existir en `roles.id_rol` | No | Seleccionado por el administrador al crear/editar el usuario | RN-01 |
+| username | VARCHAR(50) | Texto único, sin espacios (convención sugerida: minúsculas, sin tildes) | No | Definido por el administrador o autogenerado (ej. inicial + apellido) | — |
+| password_hash | VARCHAR(255) | Hash de contraseña (ej. bcrypt); nunca texto plano | No | Calculado por el backend a partir de la contraseña ingresada | — |
+| nombre_completo | VARCHAR(150) | Texto libre, nombre real de la persona | No | Ingresado por el administrador al crear el usuario | — |
+| estado | BOOLEAN | TRUE = activo, FALSE = inactivo/dado de baja | No (default TRUE) | Definido por el administrador; se usa para "borrado lógico" | RN-11 (no se elimina físicamente para no romper trazabilidad de logs) |
+| fecha_creacion | TIMESTAMP | Fecha/hora válida, no futura | No (default CURRENT_TIMESTAMP) | Generado automáticamente por el sistema al insertar el registro | — |
+
+## detalle_ventas
+Propósito de la tabla: cada fila representa una línea vendida dentro de una venta, asociada al lote físico exacto que se despachó.
+
+| Columna | Tipo de dato | Dominio / valores válidos | Nulo permitido | Origen del dato | Regla de negocio asociada |
+|---|---|---|---|---|---|
+| id_detalle_venta | SERIAL | Entero autogenerado, positivo | No (PK) | Generado por el sistema | — |
+| id_venta | INT | Debe existir en `ventas.id_venta` | No | Asignado por el sistema al confirmar la venta | — |
+| id_lote | INT | Debe existir en `lotes.id_lote`; preferentemente con `stock_actual > 0` y no vencido | No | Seleccionado por el sistema según lógica FEFO (primero en vencer, primero en salir) o por el cajero | RN-05 |
+| cantidad_vendida | INT | Entero positivo (> 0) | No | Ingresado por el cajero en el punto de venta | — |
+| precio_unitario_venta | DECIMAL(10,2) | Valor monetario ≥ 0 | No | Tomado de `productos.precio_venta_base` al momento de la venta (puede diferir si hay descuentos) | — |
+| subtotal | DECIMAL(12,2) | Valor monetario ≥ 0; debe ser igual a `cantidad_vendida * precio_unitario_venta` | No | Calculado por el sistema | RN-10 (afecta el cálculo de cuánto puede devolverse después) |
+
+---
+
+*Recomendación para el equipo:* repliquen exactamente esta estructura (propósito + tabla de 6 columnas) para las 12 tablas restantes (`roles`, `categorias`, `proveedores`, `productos`, `compras`, `detalle_compras`, `lotes`, `movimientos_inventario`, `ventas`, `devoluciones`, `detalle_devoluciones`, `logs_auditoria`). Se sugiere repartir 3-4 tablas por integrante y revisar en conjunto los dominios de valores antes de darlo por cerrado, sobre todo en los campos de texto libre (`tipo_movimiento`, `estado_recepcion`, `estado`, `estado_lote`, `estado_producto_devuelto`) donde conviene decidir si van a quedar como catálogo cerrado.
