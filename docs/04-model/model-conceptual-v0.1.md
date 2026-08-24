@@ -186,11 +186,3 @@ Identificador de negocio candidato: ninguno; es un log técnico.
 | Venta — Devolución — Detalle de Devolución | RF de gestión de devoluciones |
 | Usuario — Log de Auditoría | RN de trazabilidad y auditoría del sistema |
 
-## 10. Pendientes para Clase 03
-
-- Revisar identificadores.
-- Transformar el modelo conceptual en modelo relacional.
-- Definir PK, FK y opcionalidad física.
-- Resolver relaciones N:M (no se detectaron relaciones N:M puras en el esquema actual; todas fueron resueltas de antemano mediante entidades asociativas como Detalle de Compra, Detalle de Venta y Detalle de Devolución).
-- Revisar normalización inicial.
-- Confirmar con el equipo las dudas D-01 a D-06 antes de considerar cerrado el modelo conceptual.
